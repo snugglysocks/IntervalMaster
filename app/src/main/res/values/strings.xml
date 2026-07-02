@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Interval Master</string>
+    <string name="fgs_justification">Runs the interval timer and manages workout phases when the app is in the background.</string>
+</resources>
