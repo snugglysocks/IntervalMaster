@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -22,12 +23,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +65,8 @@ data class TimerState(
 object TimerManager {
     private val _state = MutableStateFlow(TimerState())
     val state: StateFlow<TimerState> = _state.asStateFlow()
+
+    const val APP_VERSION = "1.0.2"
 
     private const val PREFS_NAME = "IntervalMasterPrefs"
     private const val KEY_BELL_PATH = "customBellPath"
@@ -309,6 +315,8 @@ fun IntervalTimerScreen(onStart: () -> Unit, onStop: () -> Unit) {
     var showSettingsDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val bellPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { saveCustomSound(context, it, "custom_bell.mp3") { path -> TimerManager.setBellPath(context, path) } }
@@ -322,7 +330,14 @@ fun IntervalTimerScreen(onStart: () -> Unit, onStop: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = false },
             title = { Text("About App") },
-            text = { Text("Interval Training Master, App Vibe coded with Gemini by SnugglySocks") },
+            text = {
+                Column {
+                    Text("Interval Training Master")
+                    Text("Version: ${TimerManager.APP_VERSION}")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("App Vibe coded with Gemini by SnugglySocks")
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = false }) {
                     Text("OK")
@@ -373,7 +388,10 @@ fun IntervalTimerScreen(onStart: () -> Unit, onStop: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -389,10 +407,23 @@ fun IntervalTimerScreen(onStart: () -> Unit, onStop: () -> Unit) {
 
             Text("Set Your Limits", fontSize = 28.sp, modifier = Modifier.padding(bottom = 12.dp))
 
-            MinSecRow("Warm-up", warmUpMin, { warmUpMin = it }, warmUpSec, { warmUpSec = it })
-            MinSecRow("Interval", intervalMin, { intervalMin = it }, intervalSec, { intervalSec = it })
-            MinSecRow("Rest", restMin, { restMin = it }, restSec, { restSec = it })
-            MinSecRow("Cool-down", coolDownMin, { coolDownMin = it }, coolDownSec, { coolDownSec = it })
+            if (isLandscape) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        MinSecRow("Warm-up", warmUpMin, { warmUpMin = it }, warmUpSec, { warmUpSec = it })
+                        MinSecRow("Interval", intervalMin, { intervalMin = it }, intervalSec, { intervalSec = it })
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        MinSecRow("Rest", restMin, { restMin = it }, restSec, { restSec = it })
+                        MinSecRow("Cool-down", coolDownMin, { coolDownMin = it }, coolDownSec, { coolDownSec = it })
+                    }
+                }
+            } else {
+                MinSecRow("Warm-up", warmUpMin, { warmUpMin = it }, warmUpSec, { warmUpSec = it })
+                MinSecRow("Interval", intervalMin, { intervalMin = it }, intervalSec, { intervalSec = it })
+                MinSecRow("Rest", restMin, { restMin = it }, restSec, { restSec = it })
+                MinSecRow("Cool-down", coolDownMin, { coolDownMin = it }, coolDownSec, { coolDownSec = it })
+            }
             
             OutlinedTextField(
                 value = repsInput,
